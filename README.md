@@ -29,7 +29,7 @@ Cần Node 22.18 trở lên (để `node` chạy thẳng file `.ts`) và một P
 
 ```bash
 npm install
-cp .env.example .env.local   # rồi điền 3 biến, xem bên dưới
+cp .env.example .env.local   # điền ít nhất DATABASE_URL, ADMIN_PASSWORD, SESSION_SECRET (bảng dưới)
 npm run db:migrate           # tạo/cập nhật bảng submissions (chạy lại nhiều lần không sao)
 npm run dev                  # http://localhost:3000
 ```
@@ -60,7 +60,7 @@ Mỗi khi phụ huynh gửi đơn, nhà trường nhận 1 email gồm mã đơn
 
 Email gửi sau khi đã lưu đơn và trả lời phụ huynh: Gmail lỗi thì đơn vẫn được lưu, chỉ ghi log. Quá 30 đơn trong 1 giờ (thường là bị spam) thì tạm ngừng gửi email cho đến khi bớt, để Gmail không khoá tài khoản; đơn vẫn hiện trong `/admin`. Gmail cá nhân gửi được khoảng 500 email mỗi ngày.
 
-Không thấy email báo đơn mới: xem log server trên Netlify, tìm dòng `[don]`:
+Không thấy email báo đơn mới: xem log server trên Netlify (**Logs → Functions**) hoặc bằng lệnh dưới, tìm dòng `[don]`. Project ID ở **Project configuration → General**.
 
 ```bash
 NETLIFY_SITE_ID=<id của project> npx netlify-cli logs --source functions --since 1h
@@ -81,24 +81,20 @@ Gói Free của Netlify chạy server ở Ohio (Mỹ, `us-east-2`) và không đ
 
 ### Cập nhật trang sau khi sửa code
 
-Netlify nối với repo GitHub `dongphan5295/don-phu-huynh` (public): push lên nhánh `main` là Netlify tự build và đưa lên (mỗi lần tốn 15 credit). Nhánh khác và pull request không build. Repo public nên ai có quyền push vào `main` cũng deploy được; nếu chuyển về private, gói Free chỉ build commit của chủ tài khoản Netlify đã nối GitHub (người khác bị chặn với lỗi "Unrecognized Git contributor").
+Repo GitHub `dongphan5295/don-phu-huynh` (public) đã nối với Netlify: **push lên nhánh `main` là Netlify tự build và đưa lên**, mỗi lần tốn 15 credit. Nhánh khác và pull request không build. Tiến trình build xem ở **Deploys** trên Netlify.
 
-Repo public: không bao giờ commit `.env.local`, mật khẩu, chuỗi kết nối hay dữ liệu phụ huynh. Commit dùng email noreply của GitHub (`git config user.email` trong repo này), không dùng email cá nhân.
+Build lại mà không push (VD sau khi đổi biến môi trường): **Deploys → Trigger deploy → Deploy project**.
 
-Build bị chặn hoặc muốn build lại mà không push: **Deploys → Trigger deploy → Deploy project** trên Netlify, hoặc:
+Không chạy `netlify deploy` từ máy: build ở máy đóng gói cả `.env.local` (mật khẩu quản trị, `SESSION_SECRET`) và bản `sharp` cho macOS vào server.
 
-```bash
-npx netlify-cli api createSiteBuild --data '{"site_id":"<id của project>"}'
-```
+Repo public: không commit `.env.local`, mật khẩu, chuỗi kết nối hay dữ liệu phụ huynh. Commit dùng email noreply của GitHub (đã đặt bằng `git config user.email` trong repo này), không dùng email cá nhân. Nếu chuyển repo về private, gói Free chỉ build commit của chủ tài khoản Netlify; commit của người khác bị chặn với lỗi "Unrecognized Git contributor".
 
-Không deploy bằng `netlify deploy` thiếu `--remote` từ máy: build ở máy đóng gói cả `.env.local` (mật khẩu quản trị, `SESSION_SECRET`) và bản `sharp` cho macOS vào server.
-
-Đổi `db/schema.sql` thì chạy lại trên Neon trước khi push: `DATABASE_URL="<chuỗi kết nối trực tiếp, không -pooler>" node scripts/migrate.mjs` hoặc dán file vào **SQL Editor** của Neon (chạy nhiều lần không sao).
+Đổi `db/schema.sql` thì chạy lại trên Neon **trước khi** push: `DATABASE_URL="<chuỗi kết nối trực tiếp, không -pooler>" node scripts/migrate.mjs` hoặc dán file vào **SQL Editor** của Neon (chạy nhiều lần không sao).
 
 ### Dựng lại từ đầu (project mới)
 
 1. **Neon:** tạo project, **Region: AWS US East 2 (Ohio)**, chạy `db/schema.sql`. Chuỗi cho Netlify là chuỗi **pooled** (tên máy có `-pooler`), giữ `?sslmode=require`, bỏ `&channel_binding=require` (postgres.js không hiểu tham số này).
-2. **Netlify:** `npx netlify-cli sites:create --name <tên>`. `netlify.toml` đã khai báo lệnh build, Node 24 và adapter `@netlify/plugin-nextjs`; thiếu adapter thì Netlify chỉ đưa `.next` lên như file tĩnh, các trang động không chạy.
+2. **Netlify:** **Add new project → Import an existing project → GitHub**, chọn repo. `netlify.toml` đã khai báo lệnh build, Node 24 và adapter `@netlify/plugin-nextjs`; thiếu adapter thì Netlify chỉ đưa `.next` lên như file tĩnh, các trang động không chạy. Lần build đầu chạy ngay khi import, chưa có biến môi trường nên trang chưa dùng được; đặt biến ở bước 3 rồi build lại.
 3. **Biến môi trường** (**Project configuration → Environment variables**). Biến bí mật đánh dấu **Contains secret values** và điền ít nhất ô **Production**:
 
    | Biến | Giá trị | Bí mật |
@@ -112,10 +108,9 @@ Không deploy bằng `netlify deploy` thiếu `--remote` từ máy: build ở m�
 
    Không đặt `SMTP_URL` trên Netlify. Đổi biến môi trường xong phải deploy lại mới có hiệu lực.
 4. **Cho phụ huynh vào được:** **Project configuration → Access & security → Visitor access**. Nếu "Netlify team login protection" đang bật cho mọi deploy, chuyển sang chỉ bản nháp (non-production) hoặc tắt; nếu không, phụ huynh mở link sẽ bị chuyển sang trang đăng nhập Netlify.
-5. Deploy bằng lệnh ở mục trên, rồi thử: gửi 1 đơn ở `/rut-ho-so`, kiểm tra email, vào `/admin` xem đơn, in PDF, sửa một ô, rồi xoá đơn thử (đơn vào thùng rác; xoá vĩnh viễn trong thùng rác nếu không muốn giữ).
+5. **Deploys → Trigger deploy → Deploy project**, rồi thử: gửi 1 đơn ở `/rut-ho-so`, kiểm tra email, vào `/admin` xem đơn, in PDF, sửa một ô, rồi xoá đơn thử (đơn vào thùng rác; xoá vĩnh viễn trong thùng rác nếu không muốn giữ).
 6. Gửi phụ huynh link `/rut-ho-so` hoặc `/chuyen-truong`. Trong `/admin` có nút copy sẵn 2 link này.
 
-Nối repo GitHub (Private) để tự deploy khi push: **Project configuration → Build & deploy → Link repository**, rồi nối GitHub với tài khoản Netlify như mục trên.
 
 ### Giới hạn của gói miễn phí
 
@@ -131,6 +126,7 @@ Nối repo GitHub (Private) để tự deploy khi push: **Project configuration 
 ```bash
 npm run typecheck
 npm run lint
+npm run build
 npm run pdf:sample -- tmp-pdf   # xuất 8 PDF mẫu (trống / đủ / thiếu ô không bắt buộc / dài tối đa) để soát bố cục
 ```
 
@@ -143,6 +139,7 @@ npm run pdf:sample -- tmp-pdf   # xuất 8 PDF mẫu (trống / đủ / thiếu 
 - **Sửa đơn:** chỉ người đã đăng nhập quản trị, chỉ từ chính trang quản trị. Lần sửa đầu tiên chép bản phụ huynh gửi sang cột `original_data`; các lần sửa sau không ghi đè bản này. Trang xem đơn đánh dấu "Đã sửa" ở từng mục và ghi giá trị phụ huynh điền ngay bên dưới. Lưu mà không đổi gì thì không ghi lại.
 - **Lọc theo cấp/khối/lớp:** khối lấy từ đầu tên lớp (cột `grade` do Postgres tự tính): khối 1–5 là Tiểu học, 6–9 là THCS, 10–12 là THPT. Đơn chuyển trường xếp theo lớp đang học ở trường, không theo lớp chuyển đến.
 - **Xoá đơn:** xoá là đưa vào thùng rác (cột `deleted_at`), khôi phục được trong 30 ngày (`TRASH_DAYS` trong `lib/submissions.ts`); quá hạn thì tự xoá vĩnh viễn khi có người mở trang quản trị. Ngay sau khi xoá có nút "Hoàn tác". Đơn trong thùng rác xem và tải PDF được nhưng không sửa được. "Xoá vĩnh viễn" chỉ xoá được đơn đã nằm trong thùng rác và hỏi lại trước khi xoá.
+- **PDF xem trước chậm vài giây:** PDF được tạo mới mỗi lần mở (không lưu lại trong trình duyệt vì chứa CCCD, số tài khoản). Tạo PDF chỉ mất khoảng 0,1 giây; phần chờ là đường mạng tới server ở Ohio, cộng thời gian server Netlify và database Neon khởi động lại khi lâu không dùng. Khung PDF hiện "Đang tạo bản PDF…" trong lúc chờ.
 - **In trên Safari:** nếu nút "In đơn" không mở hộp thoại in, bấm "Mở PDF ở tab mới" rồi in từ đó.
 - **Chống spam:** ô bẫy ẩn (honeypot) và giới hạn mỗi IP 5 đơn trong 10 phút, 20 đơn trong 24 giờ (`SUBMIT_LIMITS` trong `lib/submissions.ts`). App chỉ lưu IP đã băm, không lưu IP thật. IP lấy từ header `x-nf-client-connection-ip` do CDN của Netlify đặt, người gửi không sửa được; chạy ở host khác thì app dùng `x-forwarded-for`, header này phải do proxy của host ghi đè, nếu không thì giới hạn lách được. Nếu vẫn bị spam, thêm Cloudflare Turnstile.
 - **Chạy ở máy như trên Netlify:** `npx netlify-cli serve --offline` build rồi chạy đúng runtime của Netlify (cổng 8888). Thư mục `.netlify` sinh ra chứa bản sao `.env.local`: xoá đi sau khi thử, đừng deploy từ đó.
