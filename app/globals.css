@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+/* Bảng màu: tờ đơn trắng trên mặt bàn xám xanh, chữ in màu mực đen,
+   chữ phụ huynh điền màu mực bút bi xanh, cam FPT chỉ dùng điểm xuyết. */
+@theme {
+  --color-desk: #e4e9ef;
+  --color-desk-deep: #d3dae3;
+  --color-paper: #ffffff;
+  --color-ink: #1f2328;
+  --color-ink-soft: #545d6b;
+  --color-rule: #b9c2ce;
+  --color-pen: #2340a8;
+  --color-pen-dark: #1a3088;
+  --color-pen-tint: #eef2fc;
+  --color-fpt: #f37021;
+  --color-danger: #b42318;
+  --color-danger-tint: #fdf0ee;
+  --color-ok: #1e7b4f;
+  --color-ok-tint: #ecf7f1;
+
+  --shadow-paper: 0 1px 0 #cfd6df, 0 18px 40px -24px rgb(31 35 40 / 0.35);
+}
+
+/* Font do next/font gắn biến lên <html>; inline để utility dùng thẳng biến đó. */
+@theme inline {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-tinos), "Times New Roman", Times, serif;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-desk);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.55;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-pen);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Ô điền như "chỗ chấm" trên giấy: gạch chấm, chữ màu mực xanh. */
+  .field-input {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.25rem 0.35rem;
+    font-size: 1rem;
+    color: var(--color-pen);
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px dotted var(--color-rule);
+    border-radius: 0;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  .field-input::placeholder {
+    color: #8b94a3;
+  }
+  .field-input:hover {
+    border-bottom-color: var(--color-ink-soft);
+  }
+  .field-input:focus {
+    outline: none;
+    border-bottom: 1.5px solid var(--color-pen);
+    background: var(--color-pen-tint);
+  }
+  .field-input:focus-visible {
+    outline: 2px solid var(--color-pen);
+    outline-offset: 1px;
+  }
+  .field-input[aria-invalid="true"] {
+    border-bottom: 1.5px solid var(--color-danger);
+  }
+  select.field-input {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-ink-soft) 50%),
+      linear-gradient(135deg, var(--color-ink-soft) 50%, transparent 50%);
+    background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+  textarea.field-input {
+    min-height: 7.5rem;
+    resize: vertical;
+    line-height: 1.75rem;
+    padding-top: 0.35rem;
+    border: 1.5px dotted var(--color-rule);
+    padding-inline: 0.6rem;
+  }
+  textarea.field-input:focus {
+    border: 1.5px solid var(--color-pen);
+  }
+  textarea.field-input[aria-invalid="true"] {
+    border: 1.5px solid var(--color-danger);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 1.1rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: 0.4rem;
+    border: 1px solid transparent;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .btn-primary {
+    color: #fff;
+    background: var(--color-pen);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-pen-dark);
+  }
+  .btn-quiet {
+    color: var(--color-ink);
+    background: var(--color-paper);
+    border-color: var(--color-rule);
+  }
+  .btn-quiet:hover {
+    border-color: var(--color-ink-soft);
+  }
+  .btn-danger {
+    color: var(--color-danger);
+    background: var(--color-paper);
+    border-color: #e7b9b3;
+  }
+  .btn-danger:hover {
+    background: var(--color-danger-tint);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

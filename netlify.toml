@@ -1,0 +1,10 @@
+# Khai báo rõ adapter Next.js: site tạo bằng CLI không được Netlify tự cài, thiếu nó thì trang động không chạy.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
